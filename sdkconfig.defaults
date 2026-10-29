@@ -1,0 +1,7 @@
+# LCD over SPI: ILI9341 RGB565 is big-endian, enable byte swap
+CONFIG_LV_COLOR_DEPTH_16=y
+CONFIG_LV_COLOR_16_SWAP=y
+
+# LVGL internal heap pool: default 32KB is too small for this project's pages,
+# widgets then fail to be created (lv_obj_create() returns NULL silently).
+CONFIG_LV_MEM_SIZE_KILOBYTES=32
