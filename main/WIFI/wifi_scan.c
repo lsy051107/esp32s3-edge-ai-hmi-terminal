@@ -9,7 +9,7 @@
 #include "ui_wifi.h"
 #include "ui_terminal.h"
 #include "task_app.h"
-    
+#include "wifi_mqtt.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -75,6 +75,7 @@ static void on_wifi_event(void *arg, esp_event_base_t base, int32_t id, void *da
         ip_event_got_ip_t *ev = (ip_event_got_ip_t *)data;
         snprintf(s_ip_str, sizeof(s_ip_str), IPSTR, IP2STR(&ev->ip_info.ip));
         ESP_LOGI(TAG, "got ip: %s", s_ip_str);
+        wifi_mqtt_init();
         TaskHandle_t h = wifi_task_handle_get();
         if (h)
         { 

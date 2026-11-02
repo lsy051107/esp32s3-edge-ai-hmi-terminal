@@ -30,7 +30,6 @@
 #define APP_TASK_CORE_1   1
 
 static TaskHandle_t      wifi_scan_handle   = NULL;
-static TaskHandle_t      s_inter_temp_catch_handle   = NULL;
 static TaskHandle_t      s_lvgl_task    = NULL;
 static TaskHandle_t      s_task_on_gonging_handle = NULL;
 static SemaphoreHandle_t s_result_ready = NULL;
@@ -76,21 +75,7 @@ static void wifi_scan_task(void *pvParameters)
     }
 }
 
-/**
- * @brief send2 任务：等待信号量后消费数据
- */
-static void inter_temp_catch_task(void *pvParameters)
-{
-    (void)pvParameters;
 
-   
-
-    while (1) {
-
-
-        vTaskDelay(pdMS_TO_TICKS(1000));
-    }
-}
 
 /**
  * @brief LVGL 任务：周期性调用 lv_task_handler 刷新界面
@@ -150,7 +135,6 @@ void task_app_init(void)
     configASSERT(s_result_ready != NULL);
 
     app_task_create(wifi_scan_task,   "wifi_scan_task",   &wifi_scan_handle,   APP_TASK_CORE_0);
-    app_task_create(inter_temp_catch_task,   "inter_temp_catch_task",   &s_inter_temp_catch_handle,   APP_TASK_CORE_1);
     xTaskCreatePinnedToCore(lvgl_task,    "lvgl_task",4096, NULL,5, &s_lvgl_task,    APP_TASK_CORE_1);
     app_task_create(task_on_gonging_task, "task_on_gonging_task", &s_task_on_gonging_handle, APP_TASK_CORE_1);
 }

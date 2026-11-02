@@ -5,3 +5,7 @@ CONFIG_LV_COLOR_16_SWAP=y
 # LVGL internal heap pool: default 32KB is too small for this project's pages,
 # widgets then fail to be created (lv_obj_create() returns NULL silently).
 CONFIG_LV_MEM_SIZE_KILOBYTES=32
+
+# esp32-camera SCCB: use legacy I2C driver to coexist with BSP iic.c
+CONFIG_SCCB_HARDWARE_I2C_DRIVER_LEGACY=y
+CONFIG_SCCB_HARDWARE_I2C_PORT1=y

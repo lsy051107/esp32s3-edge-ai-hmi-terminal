@@ -161,7 +161,7 @@ static void ext_on_hide(void)
  *  4. 页面描述 + 注册
  * ========================================================================== */
 static const ui_page_t s_ext_page = {
-    .name    = "TEMP",          /* 标签栏显示名 */
+    .name    = "temp",          /* 标签栏显示名 */
     .create  = ext_create,
     .on_show = ext_on_show,
     .on_hide = ext_on_hide,     /* ★必须★ 清理静态指针 */

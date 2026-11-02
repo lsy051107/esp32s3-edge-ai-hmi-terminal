@@ -13,7 +13,8 @@ set(src_dirs
             KEY
             LED
             RMT_RX
-            TEMP_SENSOR)
+            TEMP_SENSOR
+            CAMERA)
 
 set(include_dirs
                 ADC
@@ -30,13 +31,14 @@ set(include_dirs
                 KEY
                 LED
                 RMT_RX
-                TEMP_SENSOR)
+                TEMP_SENSOR
+                CAMERA)
 
 set(requires
                 esp_adc
                 esp_timer
                 driver
-                
+               espressif__esp32-camera
                 )
 
 idf_component_register(

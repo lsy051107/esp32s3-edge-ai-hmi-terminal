@@ -48,6 +48,7 @@
 #include "ui_wifi.h"
 #include "ui_ext.h"
 #include "ui_wifi_keyboard.h"  /* 密码输入页(lv_keyboard 版) */
+#include "ui_camera.h"
 
 #include "porting/lv_port_indev.h"  /* lv_port_indev_get_keypad(): 取按键设备绑焦点组 */
 
@@ -522,6 +523,7 @@ void ui_app_init(void)
     ui_terminal_page_init();
     ui_wifi_page_init();
     ui_ext_page_init();
+    ui_camera_init();
     ui_wifi_keyboard_init();     /* 密码输入页(标签栏会多一个 PASSWD) */
 
     /* ⑤ 搭框架 */
