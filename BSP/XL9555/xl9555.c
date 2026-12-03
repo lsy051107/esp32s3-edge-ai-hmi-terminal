@@ -248,3 +248,13 @@ uint8_t xl9555_key_scan(uint8_t mode)
 
     return keyval;                                                      /* 返回键值 */
 }
+
+
+void beep(uint8_t value)
+{//短暂响一声
+    xl9555_pin_write(BEEP_IO, value);
+   
+    
+}
+
+

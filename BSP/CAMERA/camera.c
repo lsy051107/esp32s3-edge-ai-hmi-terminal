@@ -48,38 +48,100 @@ static camera_config_t camera_config =
 };
 
 
+static bool s_is_jpeg_mode = false;
+
+static void camera_apply_sensor_cfg(void)
+{
+    sensor_t *s = esp_camera_sensor_get();
+    if (s == NULL) return;
+
+    if (s->id.PID == OV3660_PID)
+    {
+        s->set_vflip(s, 1);          /*向后翻转*/
+        s->set_brightness(s, 1);     /*亮度提高 */
+        s->set_saturation(s, -2);    /*降低饱和度*/
+    }
+    else if (s->id.PID == OV5640_PID)
+    {
+        s->set_vflip(s, 1);
+    }
+}
+
 uint8_t camera_init(void)
 {
-    esp_err_t err  =ESP_OK;
-    if (CAM_PIN_PWDN ==GPIO_NUM_NC)
+    esp_err_t err = ESP_OK;
+    if (CAM_PIN_PWDN == GPIO_NUM_NC)
     {
         CAM_POWDN(0);
     }
-    if (CAM_PIN_RESET ==GPIO_NUM_NC)
+    if (CAM_PIN_RESET == GPIO_NUM_NC)
     {
         CAM_RST(0);
         vTaskDelay(20);
         CAM_RST(1);
         vTaskDelay(20);
     }
-    err =esp_camera_init(&camera_config);
-    if (err !=ESP_OK)
+    err = esp_camera_init(&camera_config);
+    if (err != ESP_OK)
     {
        return 1;
     }
-    
-    sensor_t *s =esp_camera_sensor_get();
-    if(s->id.PID == OV3660_PID)
-    {
-        s->set_vflip(s,1);          /*向后翻转*/
-        s->set_brightness(s,1);     /*亮度提高 */
-        s->set_saturation(s,-2);    /*降低饱和度*/
 
-    }else if(s->id.PID == OV5640_PID)
+    s_is_jpeg_mode = (camera_config.pixel_format == PIXFORMAT_JPEG);
+    camera_apply_sensor_cfg();
+    return 0;
+}
+
+bool camera_is_jpeg_mode(void)
+{
+    return s_is_jpeg_mode;
+}
+
+uint8_t camera_set_jpeg_mode(bool enable_jpeg)
+{
+    if (enable_jpeg == s_is_jpeg_mode)
     {
-        s->set_vflip(s,1);
+        return 0;
     }
-    return err;
 
+    esp_camera_deinit();
+
+    if (enable_jpeg)
+    {
+        /* 仅网页推流模式：使用摄像头硬件 JPEG 引擎，0 CPU 软编码
+         * 想追求更高清可把下面的 FRAMESIZE_QVGA 改成 FRAMESIZE_VGA (640x480) */
+        camera_config.pixel_format = PIXFORMAT_JPEG;
+        camera_config.frame_size   = FRAMESIZE_QVGA;
+        camera_config.jpeg_quality = 12; /* 硬件JPEG寄存器(0~63)，越小画质越高 */
+        camera_config.fb_count     = 3;
+        camera_config.grab_mode    = CAMERA_GRAB_LATEST;
+    }
+    else
+    {
+        /* 本地 LVGL 画布模式：恢复原本稳定的 RGB565 配置 */
+        camera_config.pixel_format = PIXFORMAT_RGB565;
+        camera_config.frame_size   = FRAMESIZE_QVGA;
+        camera_config.fb_count     = 2;
+        camera_config.grab_mode    = CAMERA_GRAB_WHEN_EMPTY;
+    }
+
+    /* 切换 RGB565 <-> HW JPEG 前必须硬复位传感器，清除内部 JPEG 引擎残留寄存器 */
+    if (CAM_PIN_RESET == GPIO_NUM_NC)
+    {
+        CAM_RST(0);
+        vTaskDelay(pdMS_TO_TICKS(20));
+        CAM_RST(1);
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+
+    esp_err_t err = esp_camera_init(&camera_config);
+    if (err != ESP_OK)
+    {
+        return 1;
+    }
+
+    s_is_jpeg_mode = enable_jpeg;
+    camera_apply_sensor_cfg();
+    return 0;
 }
 

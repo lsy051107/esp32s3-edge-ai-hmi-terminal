@@ -7,7 +7,8 @@
 #include "esp_wifi_default.h"
 #include "lvgl/lvgl.h"
 #include "ui_wifi.h"
-#include "ui_terminal.h"
+#include "ui_event.h"
+
 #include "task_app.h"
 #include "wifi_mqtt.h"
 
@@ -22,49 +23,10 @@ static uint16_t         s_scan_num;
 
 
 
-static void wifi_ui_refresh(void *arg)
-{
-    (void)arg;
-    ui_wifi_ap_clear();
-    for(int i=0; i<s_scan_num; i++)
-    {
-        ui_wifi_ap_add(
-            (const char *)s_scan_recs[i].ssid,
-            s_scan_recs[i].rssi,
-            s_scan_recs[i].authmode !=WIFI_AUTH_OPEN
-        );
-         ESP_LOGI(TAG, "AP[%d] ssid='%s' rssi=%d authmode=%d",
-                 i,
-                 (const char *)s_scan_recs[i].ssid,
-                 s_scan_recs[i].rssi,
-                 s_scan_recs[i].authmode);
-
-    }
-    ui_terminal_printf("WIFI","scan done %u ap",(unsigned)s_scan_num);
-}
-
-
-
 /* ============================ 连接状态 -> 刷界面 ============================
- * 事件回调跑在【事件循环任务】里，不能直接碰 LVGL，所以用 lv_async_call 切回 LVGL 任务 */
+ * 事件回调跑在【事件循环任务】里，不能直接碰 LVGL，改用 ui_event 队列交给 LVGL 任务处理 */
 static char s_ip_str[16];
 static char s_connected_ssid[33];
-
-static void wifi_ui_conn_ok(void *arg)
-{
-    (void)arg;
-    ui_wifi_set_ip(s_ip_str);
-    ui_wifi_set_ssid(s_connected_ssid);
-    ui_wifi_set_state(UI_WIFI_ST_CONNECTED);
-    ui_terminal_printf("WIFI", "connected, ip=%s", s_ip_str);
-}
-
-static void wifi_ui_conn_failed(void *arg)
-{
-    (void)arg;
-    ui_wifi_set_state(UI_WIFI_ST_FAILED);
-    ui_terminal_printf("WIFI", "connect failed");
-}
 
 /* ============================ WiFi 事件（连接/断开/拿IP） ============================ */
 static void on_wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data)
@@ -75,15 +37,16 @@ static void on_wifi_event(void *arg, esp_event_base_t base, int32_t id, void *da
         ip_event_got_ip_t *ev = (ip_event_got_ip_t *)data;
         snprintf(s_ip_str, sizeof(s_ip_str), IPSTR, IP2STR(&ev->ip_info.ip));
         ESP_LOGI(TAG, "got ip: %s", s_ip_str);
+        ESP_LOGI(TAG, "Web UI: http://%s/", s_ip_str);
         wifi_mqtt_init();
         TaskHandle_t h = wifi_task_handle_get();
         if (h)
         { 
-           xTaskNotify(h,ev->ip_info.ip.addr,eSetValueWithoutOverwrite);
+           xTaskNotifyGive(h);
         }
         
        
-        lv_async_call(wifi_ui_conn_ok, NULL);
+        ui_event_post_wifi_connected(s_ip_str, s_connected_ssid);
 
     } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_CONNECTED) {
         ESP_LOGI(TAG, "sta connected, waiting for ip ...");
@@ -96,7 +59,7 @@ static void on_wifi_event(void *arg, esp_event_base_t base, int32_t id, void *da
         { 
            xTaskNotify(h,WIFI_NOTIFY_DISCON,eSetBits);
         }
-        lv_async_call(wifi_ui_conn_failed, NULL);
+        ui_event_post_wifi_failed();
     }
 }
 
@@ -125,7 +88,7 @@ esp_err_t wifi_sta_connect(const char *ssid, const char *pwd)
         return err;
     }
 
-    ui_terminal_printf("WIFI", "connecting [%s] ...", ssid);
+   
     snprintf(s_connected_ssid, sizeof(s_connected_ssid), "%s", ssid);
     esp_wifi_disconnect();              /* 先断开旧的(没连上时这个调用不产生事件) */
     err = esp_wifi_connect();
@@ -144,7 +107,7 @@ static void on_scan_done(void *arg,esp_event_base_t base,int32_t id,void *data)
         return;
     }
     s_scan_num =n;
-    lv_async_call(wifi_ui_refresh,NULL);
+    ui_event_post_wifi_scan_done(s_scan_recs, s_scan_num);
 }
 
 
@@ -170,6 +133,7 @@ esp_err_t wifi_scan_init(void)
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
      
     err =esp_wifi_start();
+    esp_wifi_set_ps(WIFI_PS_NONE);
     if(err != ESP_OK)
     {
         ESP_LOGI(TAG, "Failed to start WiFi scan: %s", esp_err_to_name(err));

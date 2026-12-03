@@ -1,4 +1,4 @@
-﻿/**
+/**
  ****************************************************************************************************
  * @file        ui_wifi.c
  * @brief       WiFi 交互页实现（状态卡 + AP 列表 + 操作按钮）
@@ -37,7 +37,6 @@
 #include "ui_wifi.h"
 #include "ui_page.h"
 #include "ui_theme.h"
-#include "ui_terminal.h"        /* 把交互过程打到终端页，方便调试 */
 #include "lvgl_app_ui.h"        /* ui_statusbar_set_wifi()：同步状态栏指示 */
 #include "wifi_scan.h"
 #include "ui_wifi_keyboard.h"     /* 加密 AP：跳到密码输入页 */
@@ -227,7 +226,7 @@ static void wifi_ap_click_cb(lv_event_t *e)
     snprintf(s_sel_ssid, sizeof(s_sel_ssid), "%s", s_ap[idx].ssid);
     wifi_mark_selected(s_sel);
 
-    ui_terminal_printf(TAG, "selected: %s (%d dBm, %s)",
+    ESP_LOGI(TAG, "selected: %s (%d dBm, %s)",
                        s_ap[idx].ssid, s_ap[idx].dbm,
                        s_ap[idx].secure ? "WPA" : "OPEN");
 }
@@ -249,10 +248,12 @@ static lv_obj_t *wifi_make_row(uint32_t i)
     /* 左：SSID */
     lv_obj_t *lb_ssid = lv_label_create(row);
     lv_obj_remove_style_all(lb_ssid);
-    lv_obj_set_style_text_font(lb_ssid, LV_FONT_DEFAULT, 0);
+    ui_obj_use_cn_font(lb_ssid);
     lv_obj_set_style_text_color(lb_ssid, UI_COL_TEXT, 0);
     lv_label_set_text(lb_ssid, s_ap[i].ssid);
     lv_obj_align(lb_ssid, LV_ALIGN_LEFT_MID, 0, 0);
+    lv_obj_set_width(lb_ssid, 220);
+    lv_label_set_long_mode(lb_ssid, LV_LABEL_LONG_DOT);
 
     /* 右：加密图标 + 信号强度 */
     lv_obj_t *lb_info = lv_label_create(row);
@@ -378,7 +379,7 @@ void ui_wifi_ap_add(const char *ssid, int dbm, bool secure)
 static void wifi_btn_scan_cb(lv_event_t *e)
 {
     (void)e;
-    ui_terminal_printf(TAG, "scan requested");
+    ESP_LOGI(TAG, "scan requested");
     if (s_cb_scan) {
         s_cb_scan();
     }
@@ -390,11 +391,11 @@ static void wifi_btn_conn_cb(lv_event_t *e)
     (void)e;
 
     if (s_sel_ssid[0] == '\0') {                /* 没选 AP 就先提示 */
-        ui_terminal_log(UI_LOG_WARN, TAG, "no AP selected");
+       ESP_LOGI(TAG,"no AP selected, press SCAN first");
         return;
     }
 
-    ui_terminal_printf(TAG, "connecting to %s ...", s_sel_ssid);
+    ESP_LOGI(TAG, "connecting to %s ...", s_sel_ssid);
     ui_wifi_set_state(UI_WIFI_ST_CONNECTING);
 
     if (s_cb_connect) {
@@ -406,7 +407,7 @@ static void wifi_btn_conn_cb(lv_event_t *e)
 static void wifi_btn_disc_cb(lv_event_t *e)
 {
     (void)e;
-    ui_terminal_printf(TAG, "disconnect requested");
+
 
     if (s_cb_disconnect) {
         s_cb_disconnect();
@@ -499,8 +500,10 @@ static void wifi_make_info_card(lv_obj_t *root)
     /* 第二行：SSID */
     lb = ui_label(s_info, "SSID", UI_COL_DIM);
     lv_obj_set_pos(lb, 0, 18);
-    s_lb_ssid = ui_label(s_info, "--", UI_COL_TEXT);
+    s_lb_ssid = ui_label_cn(s_info, "--", UI_COL_TEXT);
     lv_obj_set_pos(s_lb_ssid, 40, 18);
+    lv_obj_set_width(s_lb_ssid, 180);
+    lv_label_set_long_mode(s_lb_ssid, LV_LABEL_LONG_DOT);
 
     /* 第三行：IP(左) + MAC(右) */
     lb = ui_label(s_info, "IP", UI_COL_DIM);
@@ -573,6 +576,7 @@ static lv_obj_t *wifi_create(lv_obj_t *parent)
 /** 页面描述 */
 static const ui_page_t s_wifi_page = {
     .name    = "WIFI",
+    .title   = NULL,
     .create  = wifi_create,
     .on_show = wifi_on_show,
     .on_hide = wifi_on_hide,
@@ -590,9 +594,9 @@ static void wifi_on_scan(void)
     if(err ==ESP_FAIL)
     {
         ESP_LOGE("wifi scan","wifi start scan failure\r\n");
-        ui_terminal_printf("WIFI","failing......");
+        ESP_LOGI("WIFI","failing......");
     }
-    ui_terminal_printf("WIFI","scaning......");
+    ESP_LOGI("WIFI","scaning......");
 }
 
 /**
@@ -616,12 +620,12 @@ static void wifi_on_connect(const char *ssid)
     }
 
     if (need_pwd) {
-        ui_terminal_printf(TAG, "[%s] needs password", ssid);
+        ESP_LOGI(TAG, "[%s] needs password", ssid);
         ui_wifi_keyboard_open(ssid, wifi_pwd_ok);   /* ★跳到密码页★ */
         return;
     }
 
-    ui_terminal_printf(TAG, "connecting to [%s] (open)", ssid);
+    ESP_LOGI(TAG, "connecting to [%s] (open)", ssid);
     ui_wifi_set_state(UI_WIFI_ST_CONNECTING);
     wifi_sta_connect(ssid, "");             /* 开放 AP：空密码 */
 }
@@ -644,5 +648,5 @@ void ui_wifi_page_init(void)
     ui_wifi_set_event_cb(wifi_on_scan, wifi_on_connect, NULL);
    
 
-    ui_terminal_printf(TAG, "page ready (demo data, %u AP)", (unsigned)s_ap_cnt);
+    ESP_LOGI(TAG, "page ready (demo data, %u AP)", (unsigned)s_ap_cnt);
 }

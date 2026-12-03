@@ -44,9 +44,9 @@
 #include "ui_page.h"
 #include "ui_theme.h"
 
-#include "ui_terminal.h"        /* 内置的三个功能页 */
+    /* 功能页 */
+#include "ui_home.h"
 #include "ui_wifi.h"
-#include "ui_ext.h"
 #include "ui_wifi_keyboard.h"  /* 密码输入页(lv_keyboard 版) */
 #include "ui_camera.h"
 
@@ -520,9 +520,10 @@ void ui_app_init(void)
     }
 
     /* ④ 注册功能页：新增页面在这里加一行即可(顺序 = 标签栏顺序) */
-    ui_terminal_page_init();
+
+    ui_home_init();
     ui_wifi_page_init();
-    ui_ext_page_init();
+
     ui_camera_init();
     ui_wifi_keyboard_init();     /* 密码输入页(标签栏会多一个 PASSWD) */
 

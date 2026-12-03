@@ -1,6 +1,7 @@
 #ifndef __CAMERA_H
 #define __CAMERA_H
 #include "driver/gpio.h"
+#include <stdbool.h>
 
 
 
@@ -39,6 +40,8 @@
 
 
 uint8_t camera_init(void);
+uint8_t camera_set_jpeg_mode(bool enable_jpeg);
+bool camera_is_jpeg_mode(void);
 void cam_refresh_task(void *pvparam);
 
 

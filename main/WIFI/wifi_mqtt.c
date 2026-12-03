@@ -43,9 +43,11 @@ static const char *TAG ="WIFI_MQTT";
 #define MQTT_CLIENT_ID  "esp32_s3_01"
 
 #define TOPIC_PUBLISH  "esp32/device/status"
+#define TOPIC_ALERT    "esp32/device/alert"
 #define TOPIC_SUBSCRIBE  "esp32/device/cmd"
 
 static esp_mqtt_client_handle_t s_mqtt_client =NULL;
+static volatile bool s_mqtt_connected = false;
 
 
 
@@ -60,6 +62,7 @@ void mqtt_event_handler(void* event_handler_arg,
     switch((esp_mqtt_event_id_t )event_id)
     {
         case MQTT_EVENT_CONNECTED:
+            s_mqtt_connected = true;
             ESP_LOGI(TAG,"MQTT 连接成功");
             esp_mqtt_client_subscribe(s_mqtt_client,TOPIC_SUBSCRIBE,0);
             ESP_LOGI(TAG,"已订阅主题：%s",TOPIC_SUBSCRIBE);
@@ -68,7 +71,7 @@ void mqtt_event_handler(void* event_handler_arg,
         break;
 
         case MQTT_EVENT_DISCONNECTED:
-
+            s_mqtt_connected = false;
             ESP_LOGI(TAG,"MQTT 连接断开");
 
         break;
@@ -112,3 +115,13 @@ void wifi_mqtt_init(void)
     ESP_LOGI(TAG,"MQTT 客户端已启动");                        
 
 }
+
+void wifi_mqtt_publish_alert(const char *msg)
+{
+    if (!s_mqtt_connected || s_mqtt_client == NULL || msg == NULL) {
+        return;
+    }
+    esp_mqtt_client_publish(s_mqtt_client, TOPIC_ALERT, msg, 0, 1, 0);
+}
+
+

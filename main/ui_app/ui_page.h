@@ -1,4 +1,4 @@
-﻿/**
+/**
  ****************************************************************************************************
  * @file        ui_page.h
  * @brief       功能页扩展接口(ui_page_t) + 页面管理 API + 按键焦点管理 API
@@ -24,7 +24,8 @@
  *      static void      xxx_on_key(uint32_t key)     { ... }   // 可 NULL
  *
  *      static const ui_page_t s_xxx_page = {
- *          .name    = "XXX",           // 标签栏上的名字(ASCII，默认字体没中文字形)
+ *          .name    = "XXX",           // 内部 ID(ASCII，供 ui_page_find 使用)
+          .title   = "中文名",         // 标签栏显示名(可中文；NULL 时用 name)
  *          .create  = xxx_create,      // 必填：返回页面根对象
  *          .on_show = xxx_on_show,     // 切到本页时调用(刷新数据/滚动到最新)
  *          .on_hide = xxx_on_hide,     // 本页对象即将被删除时调用(把静态控件指针置 NULL!)
@@ -53,7 +54,8 @@
  * 每个功能页实现这一组回调，框架在合适的时机调用它们。
  * ============================================================================== */
 typedef struct {
-    const char *name;                           /* 标签栏显示名(ASCII) */
+    const char *name;                           /* 内部页面 ID(ASCII，供 ui_page_find 使用) */
+    const char *title;                          /* 标签栏显示名(可为中文；NULL 时用 name) */
 
     /* 创建页面内容并返回"页面根对象"。
      * 约定：parent 就是页面内容区(320x168)，root 请设成 UI_PAGE_W x UI_PAGE_H 并放在 (0,0)。 */

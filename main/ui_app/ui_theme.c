@@ -1,4 +1,4 @@
-﻿/**
+/**
  ****************************************************************************************************
  * @file        ui_theme.c
  * @brief       界面主题实现（样式初始化 + 控件封装）
@@ -177,5 +177,38 @@ lv_obj_t *ui_btn(lv_obj_t *parent, const char *text)
     lv_obj_set_style_text_font(lb, LV_FONT_DEFAULT, 0); /* 字体还是要显式给 */
     lv_label_set_text(lb, text ? text : "");
     lv_obj_center(lb);
+    return o;
+}
+/* ============================== 5. 中文字体 ====================================
+ * 默认字体只用于普通 English/符号；中文控件使用 SimSun 16 CJK。
+ * 该字体已经由 CONFIG_LV_FONT_SIMSUN_16_CJK=y 编进固件。
+ * ============================================================================== */
+const lv_font_t *ui_font_cn(void)
+{
+#if LV_FONT_SIMSUN_16_CJK
+    return &lv_font_simsun_16_cjk;
+#else
+    return LV_FONT_DEFAULT;
+#endif
+}
+
+void ui_obj_use_cn_font(lv_obj_t *obj)
+{
+    if (obj != NULL) {
+        lv_obj_set_style_text_font(obj, ui_font_cn(), 0);
+    }
+}
+
+lv_obj_t *ui_label_cn(lv_obj_t *parent, const char *text, lv_color_t color)
+{
+    lv_obj_t *o = ui_label(parent, text, color);
+    ui_obj_use_cn_font(o);
+    return o;
+}
+
+lv_obj_t *ui_btn_cn(lv_obj_t *parent, const char *text)
+{
+    lv_obj_t *o = ui_btn(parent, text);
+    ui_obj_use_cn_font(ui_btn_label(o));
     return o;
 }

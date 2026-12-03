@@ -9,3 +9,19 @@ CONFIG_LV_MEM_SIZE_KILOBYTES=32
 # esp32-camera SCCB: use legacy I2C driver to coexist with BSP iic.c
 CONFIG_SCCB_HARDWARE_I2C_DRIVER_LEGACY=y
 CONFIG_SCCB_HARDWARE_I2C_PORT1=y
+
+# ESP event task: large UI scan messages are copied on its stack
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=6144
+
+
+# LWIP TCP buffers: larger window/send buffer for WebSocket camera streaming
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=16384
+CONFIG_LWIP_TCP_WND_DEFAULT=16384
+
+# Keep internal DMA SRAM free for camera mode switching (RGB565 <-> HW JPEG)
+CONFIG_CAMERA_DMA_BUFFER_SIZE_MAX=8192
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+
+# 16MB Flash for app + embedded esp-dl pedestrian/face models (RODATA)
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="16MB"

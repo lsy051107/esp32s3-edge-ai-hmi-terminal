@@ -18,6 +18,7 @@
 #include "wifi_scan.h"
 #include "temp_sensor.h"
 #include "led.h"
+#include "wifi_camera_websocket.h"
 
 #include "lvgl/lvgl.h"
 #include "porting/lv_port_disp.h"
@@ -49,7 +50,9 @@ void bsp_init(void)
      *    想进一步缩短开机黑屏，可以把这行挪到 app_main 的 ui_app_init() 之后 */
     wifi_scan_init();
     temp_sensor_init();
-
+    esp_err_t err =camera_websocket_start();
+    if(err !=ESP_OK)ESP_LOGE(TAG,"websocket init failed");
+   
     /* ★注意★ 这里【不要】调用 lcd_init()！
      *   lcd_init() 在 bsp_lvgl_init() -> lv_port_disp_init() -> disp_init() 里已经会调用一次；
      *   在这里再调一次会：① 重复向 SPI 总线添加同一个 CS 的设备

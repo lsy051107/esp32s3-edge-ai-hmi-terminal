@@ -1,4 +1,4 @@
-﻿# main 组件：应用入口 + 应用层源码
+# main 组件：应用入口 + 应用层源码
 # 目录划分：
 #   .          应用入口 (main.c)
 #   bsp_init/  板级与 LVGL 系统初始化
@@ -10,14 +10,16 @@ set(main_src_dirs
         "bsp_init"
         "ui_app"
         "task_app"
-        "WIFI")
+        "WIFI"
+        "ai_detect")
 
 set(main_include_dirs
         "."
         "bsp_init"
         "ui_app"
         "task_app"
-        "WIFI")
+        "WIFI"
+        "ai_detect")
 
 idf_component_register(
     SRC_DIRS     ${main_src_dirs}      # 需要编译的源文件目录
@@ -27,4 +29,11 @@ idf_component_register(
                 nvs_flash
                 lwip
                 mqtt
+                esp_http_client
+                esp_http_server
+                esp-tls
+                json
+                mbedtls
+                espressif__pedestrian_detect
+                espressif__human_face_detect
 )

@@ -1,4 +1,4 @@
-﻿/**
+/**
  ****************************************************************************************************
  * @file        ui_theme.h
  * @brief       界面主题：工业级(深色 HMI)配色 + 统一样式 + 常用控件封装
@@ -92,5 +92,20 @@ lv_obj_t *ui_btn(lv_obj_t *parent, const char *text);
 
 /** 取 ui_btn()/ui_btn_raw() 创建出来那个按钮里的第 0 个子对象(通常是文字 label) */
 lv_obj_t *ui_btn_label(lv_obj_t *btn);
+
+/* ============================== 5. 中文字体 ====================================
+ * LVGL 的默认 Montserrat 字体不含中文；本工程已打开 CONFIG_LV_FONT_SIMSUN_16_CJK。
+ * 只有需要显示中文的 label/button 才切到中文字体，避免把 LV_SYMBOL_* 图标也切掉。
+ * ============================================================================== */
+const lv_font_t *ui_font_cn(void);
+
+/** 把已有 label 切换到中文字体(汉字和 ASCII 都支持) */
+void ui_obj_use_cn_font(lv_obj_t *obj);
+
+/** 创建使用中文字体的 label */
+lv_obj_t *ui_label_cn(lv_obj_t *parent, const char *text, lv_color_t color);
+
+/** 创建使用中文字体的按钮 */
+lv_obj_t *ui_btn_cn(lv_obj_t *parent, const char *text);
 
 #endif /* __UI_THEME_H */

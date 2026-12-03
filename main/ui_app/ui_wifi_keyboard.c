@@ -1,4 +1,4 @@
-﻿/**
+/**
  ****************************************************************************************************
  * @file        ui_wifi_keyboard.c
  * @brief       密码输入页：LVGL lv_keyboard 屏幕键盘 + 板上 5 个按键
@@ -40,8 +40,7 @@
 
 #include "ui_page.h"
 #include "ui_theme.h"
-#include "ui_terminal.h"
-
+#include "esp_log.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -103,16 +102,16 @@ static void kb_confirm(void)
 
     const char *pwd = lv_textarea_get_text(s_ta);
     if (pwd == NULL || pwd[0] == '\0') {
-        ui_terminal_log(UI_LOG_WARN, TAG, "password is empty");
+        ESP_LOGI(TAG, "password is empty");
         return;
     }
 
-    ui_terminal_printf(TAG, "pwd for [%s] len=%u", s_ssid, (unsigned)strlen(pwd));
+  
 
     if (s_ok_cb) {
         s_ok_cb(s_ssid, pwd);           /* 交给业务去连接 */
     } else {
-        ui_terminal_log(UI_LOG_WARN, TAG, "no ok callback bound");
+       
     }
 
     kb_back_to_wifi();
@@ -128,10 +127,10 @@ static void kb_event_cb(lv_event_t *e)
     lv_event_code_t code = lv_event_get_code(e);
 
     if (code == LV_EVENT_READY) {
-        ui_terminal_printf(TAG, "keyboard READY");
+      
         kb_confirm();
     } else if (code == LV_EVENT_CANCEL) {
-        ui_terminal_printf(TAG, "keyboard CANCEL");
+      
         kb_back_to_wifi();
     }
 }
@@ -177,7 +176,7 @@ static void kb_on_show(void)
         }
         lv_keyboard_set_textarea(s_kb, s_ta);   /* 键盘输出到输入框 */
     }
-    ui_terminal_printf(TAG, "input password (keyboard: bottom-right OK, bottom-left cancel)");
+    ESP_LOGI(TAG, "input password (keyboard: bottom-right OK, bottom-left cancel)");
 }
 
 /** ★本页即将被销毁★：静态控件指针全部置 NULL（否则就是野指针） */
@@ -208,7 +207,7 @@ static lv_obj_t *wifi_keyboard_create(lv_obj_t *parent)
     lv_obj_set_scrollbar_mode(root, LV_SCROLLBAR_MODE_OFF);
 
     /* ---- 标题行：左"目标 AP"，右"操作提示"(只是文字提示，不是按钮) ---- */
-    s_title = ui_label(root, "PASS: --", UI_COL_ACCENT);
+    s_title = ui_label_cn(root, "PASS: --", UI_COL_ACCENT);
     lv_obj_set_pos(s_title, 4, 5);
 
     lv_obj_t *hint = ui_label(root, LV_SYMBOL_OK " OK    " LV_SYMBOL_CLOSE " ESC", UI_COL_DIM);
@@ -242,7 +241,8 @@ static lv_obj_t *wifi_keyboard_create(lv_obj_t *parent)
 
 /* ============================== 5. 页面描述 + 对外接口 ======================== */
 static const ui_page_t s_wifi_pwd_page = {
-    .name    = "PASSWD",            /* 标签栏显示名(别太长，标签栏是均分的) */
+    .name    = "PASSWD",
+    .title   = NULL,            /* 标签栏显示名(别太长，标签栏是均分的) */
     .create  = wifi_keyboard_create,
     .on_show = kb_on_show,
     .on_hide = kb_on_hide,          /* ★必须★ 清理静态指针 */

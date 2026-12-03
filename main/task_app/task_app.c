@@ -1,4 +1,4 @@
-﻿/**
+/**
  ****************************************************************************************************
  * @file        task_app.c
  * @brief       应用任务实现：任务创建集中在 task_app_init()，main 只负责编排
@@ -11,6 +11,8 @@
 #include "freertos/task.h"
 #include "freertos/semphr.h"
 #include "led.h"
+#include "http_get_temp.h"
+#include "ui_event.h"
 
 #include "esp_log.h"
 #include "temp_sensor.h"
@@ -47,32 +49,17 @@ static void wifi_scan_task(void *pvParameters)
 {
     (void)pvParameters;
 
-    uint32_t notify_val = 0;
 
-    ESP_LOGI(TAG, "[DBG] wifi_scan_task: waiting for notify ...");   /* [DBG] */
-
-    while (1) {
-        /* 一直等 wifi_scan.c 的事件回调发来的通知（portMAX_DELAY = 阻塞等待，本任务自己阻塞没关系） */
-        if (xTaskNotifyWait(0, 0xFFFFFFFF, &notify_val, portMAX_DELAY) == pdTRUE) {
-            ESP_LOGI(TAG, "[DBG] notify=0x%08X", (unsigned)notify_val);   /* [DBG] */
-
-            if (notify_val & WIFI_NOTIFY_DISCON) {
-                /* ---- 断开：清掉状态（UDP 任务会看到 s_sock 状态自己等待/丢掉发送） ---- */
-                ESP_LOGW(TAG, "wifi disconnected");
-
-            } else {
-                /* ---- 收到 IP：初始化 UDP（内部会创建 发送 + 接收 两个任务） ---- */
-                char ip[16] = {0};
-                struct in_addr a;
-                a.s_addr = notify_val;                  /* 已经是网络字节序，不要再 htonl */
-                inet_ntoa_r(a, ip, sizeof(ip));
-
-                ESP_LOGI(TAG, "got ip %s -> wifi_udp_init()", ip);
-                // wifi_udp_init(ip, "172.20.10.2", NULL);  /* ← 目标 IP 按你的接收端改 */
-                wifi_tcp_init();
-            }
-        }
+    ESP_LOGI(TAG, "wifi http geting-----");   /* [DBG] */
+    ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
+    while (1)
+    {
+      ESP_LOGI("WIFI TASK ","开始获取天气.....");
+        fetch_weather_http();
+        vTaskDelay(3600000);
     }
+    
+    
 }
 
 
@@ -86,7 +73,13 @@ static void lvgl_task(void *pvParameters)
 
 
     while (1) {
+        /* All UI updates are drained here, in the LVGL task context. */
+        ui_event_process();
+
         uint32_t time_till_next = lv_task_handler();
+        if (time_till_next == 0xFFFFFFFFu) {
+            time_till_next = 100;
+        }
         vTaskDelay(pdMS_TO_TICKS(time_till_next));
     }
 }
@@ -131,10 +124,12 @@ TaskHandle_t wifi_task_handle_get(void)
  */
 void task_app_init(void)
 {
+    ui_event_init();
+
     s_result_ready = xSemaphoreCreateBinary();
     configASSERT(s_result_ready != NULL);
 
     app_task_create(wifi_scan_task,   "wifi_scan_task",   &wifi_scan_handle,   APP_TASK_CORE_0);
-    xTaskCreatePinnedToCore(lvgl_task,    "lvgl_task",4096, NULL,5, &s_lvgl_task,    APP_TASK_CORE_1);
+    xTaskCreatePinnedToCore(lvgl_task,    "lvgl_task",6144, NULL,5, &s_lvgl_task,    APP_TASK_CORE_1);
     app_task_create(task_on_gonging_task, "task_on_gonging_task", &s_task_on_gonging_handle, APP_TASK_CORE_1);
 }
